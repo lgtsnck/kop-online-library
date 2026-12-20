@@ -27,6 +27,11 @@ class ErrorCode(StrEnum):
     READER_NOT_FOUND = "ReaderNotFound"
     READER_INACTIVE = "ReaderInactive"
 
+    # Компонент Authentication
+    INVALID_SESSION = "InvalidSession"
+    SESSION_EXPIRED = "SessionExpired"
+    SESSION_REVOKED = "SessionRevoked"
+
     # Компонент Inventory
     NO_AVAILABLE_COPIES = "NoAvailableCopies"
 
