@@ -2,20 +2,33 @@ from enum import StrEnum
 
 
 class ErrorCode(StrEnum):
+    # Общесистемные ошибки
     UNAUTHORIZED = "Unauthorized"
     ACCESS_DENIED = "AccessDenied"
     STATE_CONFLICT = "StateConflict"
     STORAGE_ERROR = "StorageError"
+    INVALID_FILTERS = "InvalidFilters"
 
+    # Компонент Catalog
     INVALID_BOOK_ID = "InvalidBookId"
     BOOK_NOT_FOUND = "BookNotFound"
+    INVALID_BOOK_DATA = "InvalidBookData"
 
+    # Компонент User
+    INVALID_USER_ID = "InvalidUserId"
+    USER_NOT_FOUND = "UserNotFound"
+    INVALID_PROFILE = "InvalidProfile"
+    INVALID_CREDENTIALS = "InvalidCredentials"
+    LOGIN_ALREADY_EXISTS = "LoginAlreadyExists"
+    INVALID_ROLE = "InvalidRole"
+    INVALID_STATUS = "InvalidStatus"
+    PROTECTED_ACCOUNT = "ProtectedAccount"
+    ACCOUNT_DISABLED = "AccountDisabled"
     READER_NOT_FOUND = "ReaderNotFound"
     READER_INACTIVE = "ReaderInactive"
-    ACCOUNT_DISABLED = "AccountDisabled"
 
-    ALREADY_RESERVED = "AlreadyReserved"
+    # Компонент Inventory
     NO_AVAILABLE_COPIES = "NoAvailableCopies"
 
-    INVALID_BOOK_DATA = "InvalidBookData"
-    INVALID_FILTERS = "InvalidFilters"
+    # Компонент Reservation
+    ALREADY_RESERVED = "AlreadyReserved"
