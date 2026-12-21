@@ -19,6 +19,7 @@ from ..components.notification.file import FileNotification
 from ..components.reservation.in_memory import InMemoryReservation
 from ..components.user.in_memory import InMemoryUser
 from ..components.user.models import Credentials, ProfileData
+from .book_available import BookAvailableHandler
 from .config import AppConfig
 
 
@@ -38,6 +39,7 @@ class LibraryApplication:
     loans: InMemoryLoan
     favorites: InMemoryFavorites
     notification: ConsoleNotification | FileNotification
+    availability_handler: BookAvailableHandler
     _resources: ExitStack = field(repr=False, compare=False)
 
     def close(self) -> None:
@@ -133,6 +135,13 @@ def build_application(
             clock=clock,
         )
         favorites = InMemoryFavorites(catalog=catalog, clock=clock)
+        availability_handler = BookAvailableHandler(
+            catalog=catalog,
+            favorites=favorites,
+            users=users,
+            notification=notification,
+            drain_events=inventory.drain_available_events,
+        )
 
         # Передаём владение ресурсами собранному приложению.
         return LibraryApplication(
@@ -144,5 +153,6 @@ def build_application(
             loans=loans,
             favorites=favorites,
             notification=notification,
+            availability_handler=availability_handler,
             _resources=resources.pop_all(),
         )
