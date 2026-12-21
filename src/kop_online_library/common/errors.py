@@ -33,6 +33,14 @@ class ErrorCode(StrEnum):
     SESSION_REVOKED = "SessionRevoked"
 
     # Компонент Inventory
+    INVALID_COPY_ID = "InvalidCopyId"
+    INVALID_HOLD_ID = "InvalidHoldId"
+    INVALID_COPY_DATA = "InvalidCopyData"
+    COPY_NOT_FOUND = "CopyNotFound"
+    DUPLICATE_INVENTORY_NUMBER = "DuplicateInventoryNumber"
+    INVALID_STATE_TRANSITION = "InvalidStateTransition"
+    HOLD_NOT_FOUND = "HoldNotFound"
+    HOLD_MISMATCH = "HoldMismatch"
     NO_AVAILABLE_COPIES = "NoAvailableCopies"
 
     # Компонент Reservation
