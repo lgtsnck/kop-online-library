@@ -49,3 +49,11 @@ class ErrorCode(StrEnum):
     RESERVATION_NOT_FOUND = "ReservationNotFound"
     RESERVATION_EXPIRED = "ReservationExpired"
     RESERVATION_NOT_ACTIVE = "ReservationNotActive"
+
+    # Компонент Loan
+    INVALID_LOAN_ID = "InvalidLoanId"
+    LOAN_NOT_FOUND = "LoanNotFound"
+    LOAN_NOT_ACTIVE = "LoanNotActive"
+    COPY_UNAVAILABLE = "CopyUnavailable"
+    RESERVED_BY_ANOTHER_READER = "ReservedByAnotherReader"
+    EXISTING_RESERVATION = "ExistingReservation"
