@@ -45,3 +45,7 @@ class ErrorCode(StrEnum):
 
     # Компонент Reservation
     ALREADY_RESERVED = "AlreadyReserved"
+    INVALID_RESERVATION_ID = "InvalidReservationId"
+    RESERVATION_NOT_FOUND = "ReservationNotFound"
+    RESERVATION_EXPIRED = "ReservationExpired"
+    RESERVATION_NOT_ACTIVE = "ReservationNotActive"
