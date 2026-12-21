@@ -15,11 +15,14 @@ class Result[T]:
     data: T | None = None
     error_code: ErrorCode | None = None
     error_message: str | None = None
+    detail: object | None = None
 
     def __post_init__(self) -> None:
         if self.error_code is None:
             if self.error_message is not None:
                 raise ValueError("Unexpected error message")
+            if self.detail is not None:
+                raise ValueError("Unexpected error detail")
         else:
             if self.data is not None:
                 raise ValueError("Unexpected result data")
@@ -45,8 +48,11 @@ class Result[T]:
         cls,
         error_code: ErrorCode,
         error_message: str,
+        *,
+        detail: object | None = None,
     ) -> Self:
         return cls(
             error_code=error_code,
             error_message=error_message,
+            detail=detail,
         )

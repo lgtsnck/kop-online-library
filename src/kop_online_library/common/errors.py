@@ -57,3 +57,10 @@ class ErrorCode(StrEnum):
     COPY_UNAVAILABLE = "CopyUnavailable"
     RESERVED_BY_ANOTHER_READER = "ReservedByAnotherReader"
     EXISTING_RESERVATION = "ExistingReservation"
+
+    # Компонент Notification
+    INVALID_RECIPIENT_ID = "InvalidRecipientId"
+    INVALID_EVENT_TYPE = "InvalidEventType"
+    EMPTY_MESSAGE = "EmptyMessage"
+    CHANNEL_UNAVAILABLE = "ChannelUnavailable"
+    DELIVERY_ERROR = "DeliveryError"
