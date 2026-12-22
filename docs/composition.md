@@ -98,9 +98,12 @@ User использует собственный источник времени
 
 ## Границы этапа
 
-Композиционный корень создаёт и связывает компоненты, а также
-прикладной обработчик BookAvailable. Обработчик использует те же
-экземпляры Catalog, Favorites, User и Notification и получает
+Композиционный корень создаёт и связывает компоненты, прикладной
+обработчик BookAvailable и фасад LibraryFacade.
+Фасад получает интерфейсы Inventory, Reservation и Loan, а также
+функцию обработки подтверждённых событий. Подробности описаны в
+[composition-patterns.md](composition-patterns.md).
+Обработчик использует те же экземпляры Catalog, Favorites, User и Notification и получает
 подтверждённые события через inventory.drain_available_events.
 Демонстрационный сценарий реализован в application/demo.py.
 Параметры запуска и результаты описаны в demo.md.
