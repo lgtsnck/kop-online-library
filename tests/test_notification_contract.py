@@ -20,6 +20,7 @@ from kop_online_library.components.catalog.in_memory import InMemoryCatalog
 from kop_online_library.components.catalog.models import BookData
 from kop_online_library.components.inventory.in_memory import InMemoryInventory
 from kop_online_library.components.loan.in_memory import InMemoryLoan
+from kop_online_library.components.notification.adapter import TextStreamDeliveryAdapter
 from kop_online_library.components.notification.console import ConsoleNotification
 from kop_online_library.components.notification.file import FileNotification
 from kop_online_library.components.notification.models import (
@@ -208,14 +209,15 @@ def test_flush_failure_leaves_delivery_uncertain(channel, tmp_path, recipient_id
 
 
 def test_pending_is_recorded_before_channel_write(env, recipient_id):
-    original = env.provider._deliver
+    # Наблюдаем состояние на границе передачи, не обращаясь к полям провайдера.
+    original = TextStreamDeliveryAdapter.deliver
     observed = []
 
-    def inspect_pending(notification):
+    def inspect_pending(adapter, notification):
         observed.extend(env.provider.list_history())
-        original(notification)
+        original(adapter, notification)
 
-    with patch.object(env.provider, "_deliver", side_effect=inspect_pending):
+    with patch.object(TextStreamDeliveryAdapter, "deliver", new=inspect_pending):
         result = env.provider.send_notification(recipient_id, EVENT, "Сообщение")
     assert result.is_success
     assert len(observed) == 1 and observed[0].status is NotificationStatus.PENDING
