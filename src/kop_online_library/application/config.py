@@ -3,7 +3,8 @@
 from dataclasses import dataclass
 from datetime import timedelta
 from pathlib import Path
-from typing import Literal
+import tomllib
+from typing import Literal, Self
 
 
 type CatalogProvider = Literal["memory", "sqlite"]
@@ -46,6 +47,49 @@ class AppConfig:
             and Path(self.catalog_database).resolve() == Path(self.notification_file).resolve()
         ):
             raise ValueError("Catalog database and notification file must be different")
+
+    @classmethod
+    def from_toml(cls, path: str | Path) -> Self:
+        """Загружает внешние настройки и проверяет их до создания компонентов."""
+        with Path(path).open("rb") as stream:
+            data = tomllib.load(stream)
+
+        text_keys = (
+            "catalog_provider", "catalog_database",
+            "notification_provider", "notification_file",
+        )
+        duration_keys = {
+            "session_ttl_seconds": "session_ttl",
+            "reservation_ttl_seconds": "reservation_ttl",
+        }
+        unknown = set(data) - set(text_keys) - set(duration_keys)
+        if unknown:
+            raise ValueError(f"Unknown configuration keys: {', '.join(sorted(unknown))}")
+
+        values = {}
+        for key in text_keys:
+            if key not in data:
+                continue
+            value = data[key]
+            if not isinstance(value, str) or not value.strip():
+                raise ValueError(f"{key} must be a non-empty string")
+            values[key] = value
+
+        for key, field in duration_keys.items():
+            if key not in data:
+                continue
+            value = data[key]
+            # Логические значения TOML не считаются целыми числами.
+            if type(value) is not int or value <= 0:
+                raise ValueError(f"{key} must be a positive integer")
+            try:
+                values[field] = timedelta(seconds=value)
+            except OverflowError as error:
+                raise ValueError(f"{key} is too large") from error
+
+        # Отсутствующие параметры получают значения по умолчанию.
+        # Конструктор применяет прежние правила проверки конфигурации.
+        return cls(**values)
 
     @staticmethod
     def _validate_path(value: str | Path, name: str) -> None:

@@ -1,0 +1,14 @@
+# Внешние настройки онлайн-библиотеки.
+# Пути к файлам задаются относительно рабочего каталога приложения.
+
+# Реализация каталога: memory или sqlite.
+catalog_provider = "sqlite"
+catalog_database = "runtime/catalog.sqlite3"
+
+# Канал уведомлений: console или file.
+notification_provider = "file"
+notification_file = "runtime/notifications.jsonl"
+
+# Время жизни сессии и бронирования в секундах.
+session_ttl_seconds = 3600
+reservation_ttl_seconds = 259200
