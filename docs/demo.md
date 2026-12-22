@@ -1,14 +1,15 @@
 # Демонстрационный сценарий
 
-Лабораторная работа № 2. Совместное выполнение операций восьми компонентов
-онлайн-библиотеки с выбором реализаций Catalog и Notification при запуске.
+Демонстрационный сценарий ЛР2, развиваемый в последующих работах.
+Совместное выполнение операций восьми компонентов онлайн-библиотеки
+с выбором реализаций Catalog и Notification при запуске.
 
 ## Запуск
 
 Команды выполняются из корневого каталога проекта.
 
 ```powershell
-uv sync
+uv sync --locked
 uv run python -m kop_online_library --help
 uv run python -m kop_online_library
 uv run python -m kop_online_library --catalog memory --notification file
@@ -16,7 +17,20 @@ uv run python -m kop_online_library --catalog sqlite --notification console
 uv run python -m kop_online_library --catalog sqlite --notification file
 ```
 
-По умолчанию используются InMemoryCatalog и ConsoleNotification.
+Без внешней конфигурации по умолчанию используются InMemoryCatalog и
+ConsoleNotification. В ЛР4 добавлен выбор настроек из TOML:
+
+```powershell
+uv run python -m kop_online_library --config config.toml
+uv run python -m kop_online_library --config config.toml --catalog memory --notification console
+```
+
+Первый запуск использует SQLiteCatalog и FileNotification, указанные в
+поставляемом файле. Во втором случае параметры CLI переопределяют выбор
+реализаций. Отсутствующие настройки получают значения AppConfig по умолчанию.
+Без `--config` файл не загружается. Относительные пути задаются от рабочего
+каталога приложения.
+
 Для SQLiteCatalog создаётся файл runtime/catalog.sqlite3.
 Для FileNotification сообщения записываются в runtime/notifications.jsonl
 в кодировке UTF-8. Пути можно переопределить.
@@ -67,14 +81,17 @@ BookAvailable после завершения предметной операц�
 | Всего переданных уведомлений | 7 |
 
 Код завершения 0 означает, что все ожидаемые результаты получены.
-Код 1 означает ошибку выполнения демонстрации, код 2 означает ошибку параметров
+Код 1 означает ошибку выполнения демонстрации или загрузки конфигурации,
+код 2 означает ошибку параметров
 командной строки. Ожидаемые отказы NoAvailableCopies и ReservedByAnotherReader
 считаются успешной проверкой бизнес-правил.
 
 ## Границы реализации
 
-CLI в модуле __main__.py разбирает параметры и формирует AppConfig.
-Композиционный корень создаёт компоненты и фасад. Функция run_demo
+CLI в модуле __main__.py разбирает параметры, загружает внешний файл при
+наличии `--config` и формирует AppConfig с учётом приоритета CLI.
+Композиционный корень разрешает компоненты и фасад через DI-контейнер.
+Подробности описаны в [dependency-injection.md](dependency-injection.md). Функция run_demo
 выполняет одинаковые операции через фасад для всех четырёх комбинаций
 реализаций.
 DemoSummary содержит итоговые снимки данных для интеграционных тестов.

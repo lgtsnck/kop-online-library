@@ -1,9 +1,12 @@
 # Композиционный корень приложения
 
 Композиционный корень расположен в пакете application.
-Функция build_application является простой фабрикой, которая создаёт
-восемь компонентов, выбирает реализации и передаёт зависимости
-через конструкторы. Существующие программные контракты не меняются.
+Функция `build_application()` создаёт контейнер, разрешает зарегистрированные
+провайдеры восьми компонентов и возвращает собранное приложение. Реализации
+выбираются в `ApplicationContainer` (`application/container.py`).
+Зависимости по-прежнему внедряются через конструкторы.
+Существующие программные контракты не меняются.
+До ЛР4 объекты создавались вручную (Pure DI), что зафиксировано меткой `v0.3.0`.
 
 ## Конфигурация
 
@@ -16,6 +19,11 @@
 | session_ttl | Положительный timedelta | 1 час |
 | reservation_ttl | Положительный timedelta | 72 часа |
 
+В ЛР4 настройки можно загрузить из `config.toml` методом `AppConfig.from_toml()`.
+В файле для сроков жизни используются `session_ttl_seconds` и
+`reservation_ttl_seconds`. Явные аргументы командной строки переопределяют
+значения внешнего файла.
+
 Относительные пути вычисляются относительно рабочего каталога
 процесса. Родительские каталоги создаются только для выбранных
 файловых реализаций. Каталог runtime исключён из Git. При использовании
@@ -27,10 +35,7 @@
 from kop_online_library.application.config import AppConfig
 from kop_online_library.application.composition import build_application
 
-config = AppConfig(
-    catalog_provider="sqlite",
-    notification_provider="file",
-)
+config = AppConfig.from_toml("config.toml")
 
 with build_application(config) as app:
     # Здесь прикладной уровень использует собранные компоненты.
@@ -42,17 +47,19 @@ with build_application(config) as app:
 
 ```mermaid
 flowchart TD
-    Config["AppConfig"] --> Factory["build_application"]
-    Factory --> Catalog["CatalogReader / CatalogManager"]
-    Factory --> Notification["NotificationSender"]
-    Catalog --> Memory["InMemoryCatalog"]
-    Catalog --> SQLite["SQLiteCatalog"]
-    Notification --> Console["ConsoleNotification"]
-    Notification --> File["FileNotification"]
+    Config["AppConfig"] --> Root["build_application"]
+    Root --> Container["ApplicationContainer"]
+    Container --> Catalog["Selector Catalog"]
+    Container --> Notification["Selector Notification"]
+    Catalog --> Memory["Singleton InMemoryCatalog"]
+    Catalog --> SQLite["Resource SQLiteCatalog"]
+    Notification --> Console["Singleton ConsoleNotification"]
+    Notification --> File["Singleton FileNotification"]
 ```
 
-В композиционном корне создаются конкретные
-реализации, а потребители получают их через существующие интерфейсы.
+Стрелки показывают выбор реализаций и разрешение объектов.
+Конкретные реализации предоставляются зарегистрированными провайдерами,
+а потребители получают их через существующие интерфейсы.
 Потребители не выполняют выбор по значению конфигурации.
 
 ## Внедрение зависимостей
@@ -80,15 +87,21 @@ LibraryApplication хранит собранные экземпляры для �
 Компоненты не обращаются к LibraryApplication для поиска зависимостей.
 Поэтому контейнер не используется в качестве Service Locator.
 
-Каждый вызов build_application создаёт самостоятельное приложение.
+Каждый вызов build_application создаёт самостоятельное приложение с отдельным
+контейнером. Предметные компоненты с состоянием и BookAvailableHandler
+используют Singleton, SQLiteCatalog использует Resource, а LibraryFacade
+создаётся через Factory. Для фасада каждый запрос провайдера возвращает новый
+объект с теми же предметными зависимостями.
+
 При завершении вызывается close либо используется конструкция with.
-SQLite-соединение закрывается через ExitStack, в том числе при
-исключении во время сборки. Файловый канал открывает и закрывает файл
-на каждую отправку. Переданный снаружи консольный поток принадлежит
+ExitStack вызывает `container.shutdown_resources()`, который закрывает
+SQLite-соединение через провайдер Resource, в том числе при исключении
+во время сборки. Контейнер после завершения приложения повторно не используется.
+Файловый канал открывает и закрывает файл на каждую отправку. Переданный снаружи консольный поток принадлежит
 вызывающему коду, поэтому приложение его не закрывает.
 
 Учётная запись владельца может быть передана аргументом owner.
-Фабрика не содержит паролей и не активирует аварийный доступ.
+Композиционный корень не содержит паролей и не активирует аварийный доступ.
 При отсутствии owner создаётся пустой компонент User.
 
 Параметр clock позволяет использовать единый источник времени для
@@ -103,10 +116,12 @@ User использует собственный источник времени
 Фасад получает интерфейсы Inventory, Reservation и Loan, а также
 функцию обработки подтверждённых событий. Подробности описаны в
 [composition-patterns.md](composition-patterns.md).
-Обработчик использует те же экземпляры Catalog, Favorites, User и Notification и получает
-подтверждённые события через inventory.drain_available_events.
+Обработчик использует те же экземпляры Catalog, Favorites, User и Notification
+и получает подтверждённые события через inventory.drain_available_events.
 Демонстрационный сценарий реализован в application/demo.py.
-Параметры запуска и результаты описаны в demo.md.
+Параметры запуска и результаты описаны в [demo.md](demo.md).
+Регистрация провайдеров, жизненные циклы и настройки ЛР4 подробно описаны
+в [dependency-injection.md](dependency-injection.md).
 Интеграционные тесты описаны в integration-testing.md.
 
 SQLite сохраняет только библиографические записи.
