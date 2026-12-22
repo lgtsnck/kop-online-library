@@ -5,14 +5,15 @@ from datetime import datetime
 from pathlib import Path
 
 from ...common.errors import ErrorCode
-from .models import DeliveryState, Notification, NotificationChannel
-from .service import (
-    ChannelError, NotificationHistory, NotificationService, utc_now, write_message,
-)
+from ...common.identifiers import UserId
+from ...common.result import Result
+from .adapter import TextStreamDeliveryAdapter
+from .models import DeliveryState, Notification, NotificationChannel, NotificationEventType
+from .service import ChannelError, NotificationHistory, NotificationService, utc_now
 
 
-class FileNotification(NotificationService):
-    """Дописывает сообщения в UTF-8 файл формата JSON Lines."""
+class FileNotification:
+    """Дописывает сообщения в UTF-8 файл формата JSON Lines через композицию."""
 
     def __init__(
         self,
@@ -33,7 +34,7 @@ class FileNotification(NotificationService):
 
             try:
                 with output:
-                    write_message(output, notification)
+                    TextStreamDeliveryAdapter(output).deliver(notification)
             except ChannelError:
                 raise
             except Exception as error:
@@ -42,4 +43,15 @@ class FileNotification(NotificationService):
                     "Unable to confirm file delivery",
                 ) from error
 
-        super().__init__(NotificationChannel.FILE, deliver, history, clock)
+        self._service = NotificationService(
+            NotificationChannel.FILE, deliver, history, clock
+        )
+
+    def send_notification(
+        self, recipient_id: UserId, event_type: NotificationEventType, message: str,
+    ) -> Result[Notification]:
+        # Проверки, отправку и фиксацию истории выполняет вложенный сервис.
+        return self._service.send_notification(recipient_id, event_type, message)
+
+    def list_history(self) -> list[Notification]:
+        return self._service.list_history()

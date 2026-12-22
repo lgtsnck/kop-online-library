@@ -3,9 +3,8 @@
 from collections.abc import Callable
 from dataclasses import replace
 from datetime import UTC, datetime
-import json
 from threading import RLock
-from typing import Protocol, TextIO
+from typing import Protocol
 from uuid import UUID, uuid4
 
 from ...common.errors import ErrorCode
@@ -75,29 +74,6 @@ class ChannelError(RuntimeError):
         super().__init__(message)
         self.code = code
         self.state = state
-
-
-def write_message(stream: TextIO, notification: Notification) -> None:
-    """Передаёт каналу одну строку JSON с неизменяемыми данными сообщения."""
-    payload = {
-        "notification_id": str(notification.notification_id),
-        "recipient_id": str(notification.recipient_id),
-        "event_type": notification.event_type.value,
-        "message": notification.message,
-        "channel": notification.channel.value,
-        "created_at": notification.created_at.isoformat(),
-    }
-    line = json.dumps(payload, ensure_ascii=False) + "\n"
-    try:
-        # Частичная запись или ошибка flush не доказывают отсутствие передачи.
-        if stream.write(line) != len(line):
-            raise OSError("Incomplete notification write")
-        stream.flush()
-    except Exception as error:
-        raise ChannelError(
-            ErrorCode.DELIVERY_ERROR, DeliveryState.UNKNOWN,
-            "Unable to confirm notification delivery",
-        ) from error
 
 
 class NotificationService:
