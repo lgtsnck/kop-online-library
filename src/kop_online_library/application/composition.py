@@ -1,10 +1,9 @@
-"""Единая точка создания компонентов и внедрения зависимостей."""
+"""Композиционный корень и управление временем жизни приложения."""
 
 from collections.abc import Callable
 from contextlib import ExitStack
 from dataclasses import dataclass, field
-from datetime import UTC, datetime
-from pathlib import Path
+from datetime import datetime
 from types import TracebackType
 from typing import Self, TextIO
 
@@ -21,11 +20,8 @@ from ..components.user.in_memory import InMemoryUser
 from ..components.user.models import Credentials, ProfileData
 from .book_available import BookAvailableHandler
 from .config import AppConfig
+from .container import create_container, utc_now
 from .facade import LibraryFacade
-
-
-def _utc_now() -> datetime:
-    return datetime.now(UTC)
 
 
 @dataclass(frozen=True, slots=True)
@@ -60,112 +56,35 @@ class LibraryApplication:
         self.close()
 
 
-def _build_catalog(
-    config: AppConfig, resources: ExitStack
-) -> InMemoryCatalog | SQLiteCatalog:
-    if config.catalog_provider == "memory":
-        return InMemoryCatalog()
-
-    database = config.catalog_database
-    if str(database) == ":memory:":
-        catalog = SQLiteCatalog(":memory:")
-    else:
-        path = Path(database)
-        path.parent.mkdir(parents=True, exist_ok=True)
-        catalog = SQLiteCatalog(path)
-
-    # Ресурс закрывается и при неудачной сборке последующих компонентов.
-    resources.callback(catalog.close)
-    return catalog
-
-
-def _build_notification(
-    config: AppConfig,
-    clock: Callable[[], datetime],
-    console_stream: TextIO | None,
-) -> ConsoleNotification | FileNotification:
-    if config.notification_provider == "console":
-        return ConsoleNotification(stream=console_stream, clock=clock)
-
-    path = Path(config.notification_file)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    return FileNotification(path, clock=clock)
-
-
 def build_application(
     config: AppConfig | None = None,
     *,
     owner: tuple[ProfileData, Credentials] | None = None,
-    clock: Callable[[], datetime] = _utc_now,
+    clock: Callable[[], datetime] = utc_now,
     console_stream: TextIO | None = None,
 ) -> LibraryApplication:
-    """Создаёт по одному экземпляру каждого из восьми компонентов."""
-    config = config if config is not None else AppConfig()
-    if not isinstance(config, AppConfig):
-        raise TypeError("Expected AppConfig")
+    """Разрешает зависимости в контейнере и собирает приложение."""
+    container = create_container(
+        config, owner=owner, clock=clock, console_stream=console_stream,
+    )
 
     with ExitStack() as resources:
-        catalog = _build_catalog(config, resources)
-        notification = _build_notification(config, clock, console_stream)
-        users = InMemoryUser(owner=owner)
+        # Регистрируем освобождение ресурсов до создания компонентов.
+        # При исключении во время сборки открытый каталог также закрывается.
+        resources.callback(container.shutdown_resources)
 
-        authentication = InMemoryAuthentication(
-            credential_reader=users,
-            user_directory=users,
-            session_ttl=config.session_ttl,
-            clock=clock,
-        )
-        inventory = InMemoryInventory(catalog=catalog, clock=clock)
-        reservations = InMemoryReservation(
-            catalog=catalog,
-            users=users,
-            inventory_reader=inventory,
-            inventory_allocation=inventory,
-            notification=notification,
-            inventory_transaction=inventory.transaction,
-            reservation_ttl=config.reservation_ttl,
-            clock=clock,
-        )
-        loans = InMemoryLoan(
-            users=users,
-            inventory_reader=inventory,
-            inventory_allocation=inventory,
-            reservation_lookup=reservations,
-            reservation_lifecycle=reservations,
-            notification=notification,
-            reservation_transaction=reservations.transaction,
-            clock=clock,
-        )
-        favorites = InMemoryFavorites(catalog=catalog, clock=clock)
-        availability_handler = BookAvailableHandler(
-            catalog=catalog,
-            favorites=favorites,
-            users=users,
-            notification=notification,
-            drain_events=inventory.drain_available_events,
-        )
-
-        facade = LibraryFacade(
-            inventory_reader=inventory,
-            inventory_manager=inventory,
-            reservations=reservations,
-            reservation_lifecycle=reservations,
-            loans=loans,
-            loan_reader=loans,
-            process_available=availability_handler.process_pending,
-        )
-
-        # Передаём владение ресурсами собранному приложению.
+        # Разрешаем только нужные провайдеры, не инициализируя все ресурсы.
         return LibraryApplication(
-            catalog=catalog,
-            users=users,
-            authentication=authentication,
-            inventory=inventory,
-            reservations=reservations,
-            loans=loans,
-            favorites=favorites,
-            notification=notification,
-            availability_handler=availability_handler,
-            facade=facade,
+            catalog=container.catalog(),
+            users=container.users(),
+            authentication=container.authentication(),
+            inventory=container.inventory(),
+            reservations=container.reservations(),
+            loans=container.loans(),
+            favorites=container.favorites(),
+            notification=container.notification(),
+            availability_handler=container.availability_handler(),
+            facade=container.facade(),
+            # Передаём владение ресурсами собранному приложению.
             _resources=resources.pop_all(),
         )
