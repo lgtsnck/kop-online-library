@@ -89,6 +89,18 @@ SENT означает подтверждённую передачу настро
 
 NotificationService реализует общую логику проверки данных и переходов
 состояния. Конкретный способ передачи внедряется как стратегия.
+ConsoleNotification и FileNotification владеют экземпляром сервиса
+и передают ему вызовы send_notification и list_history.
+Наследование от NotificationService заменено композицией и делегированием.
+
+TextStreamDeliveryAdapter адаптирует структурированный объект Notification
+к интерфейсу TextIO. Он формирует строку JSON Lines, вызывает write и flush,
+а при отказе записи возбуждает исключение ChannelError.
+Каналы определяют время жизни потока. Адаптер не открывает и не закрывает
+поток самостоятельно. ConsoleNotification пользуется переданным потоком
+или актуальным sys.stdout. FileNotification открывает файл на добавление
+и закрывает его после передачи сообщения.
+
 InMemoryNotificationHistory является внутренним хранилищем компонента.
 Метод list_history предназначен для доверенной диагностики и тестов,
 не является публичной операцией NotificationSender.
@@ -118,4 +130,11 @@ InMemoryNotificationHistory является внутренним хранили
 
 ## Проверка
 
-`uv run pytest -v tests/test_notification_contract.py`
+```powershell
+uv run pytest tests/test_notification_contract.py tests/test_notification_composition.py -v
+```
+
+Контрактные тесты одинаковы для двух каналов. Дополнительные тесты
+проверяют формат сообщения, обработку отказов текстового потока,
+делегирование сервису и использование актуального консольного потока.
+Публичный контракт и его версия 1.0.0 не изменились.

@@ -114,10 +114,85 @@ Reservation для отмены брони, возникла бы связь Res
 Текущая архитектура передаёт результат операции и события наружу,
 поэтому Inventory не зависит от Reservation.
 
+## Адаптер и делегирование внутри Notification
+
+### Исходное состояние
+
+В ЛР2 ConsoleNotification и FileNotification наследовали NotificationService.
+Для передачи сообщения обе реализации вызывали общую функцию write_message,
+которая формировала JSON Lines и записывала данные в текстовый поток.
+
+Такое решение работоспособно, но наследование связывало конкретные каналы
+с внутренней реализацией сервиса. Преобразование формата сообщения также
+находилось в модуле общей бизнес-логики уведомлений.
+
+### Адаптер (Adapter)
+
+TextStreamDeliveryAdapter приводит интерфейс TextIO к требуемой операции
+deliver(notification). Сервис работает со структурированным Notification,
+а стандартный текстовый поток принимает строку через write и flush.
+
+Адаптер преобразует объект в JSON Lines, выполняет запись, проверяет
+полноту записи и подтверждение передачи. Ошибки нормализуются в ChannelError.
+Открытие и закрытие потока остаётся ответственностью канала.
+
+Новый сторонний сервис специально не создаётся. Адаптируется уже
+используемый несовместимый интерфейс текстового потока Python.
+
+### Делегирование (Delegation)
+
+ConsoleNotification и FileNotification больше не наследуют NotificationService.
+Они содержат экземпляр этого сервиса и делегируют ему операции отправки
+и чтения истории. Сервис сохраняет общие проверки, блокировку, историю
+и переходы PENDING, SENT и FAILED.
+
+```mermaid
+classDiagram
+    class NotificationSender {
+        <<Protocol>>
+        send_notification()
+    }
+    class ConsoleNotification
+    class FileNotification
+    class NotificationService
+    class TextStreamDeliveryAdapter {
+        deliver(notification)
+    }
+    class TextIO {
+        write(text)
+        flush()
+    }
+    ConsoleNotification ..|> NotificationSender
+    FileNotification ..|> NotificationSender
+    ConsoleNotification *-- NotificationService : делегирование
+    FileNotification *-- NotificationService : делегирование
+    ConsoleNotification ..> TextStreamDeliveryAdapter : стратегия передачи
+    FileNotification ..> TextStreamDeliveryAdapter : стратегия передачи
+    TextStreamDeliveryAdapter --> TextIO : адаптация
+```
+
+Пунктирная реализация Protocol является структурной: классы Python не
+обязаны наследовать NotificationSender для соблюдения его интерфейса.
+Конкретный канал по-прежнему выбирается композиционным корнем.
+
+При делегировании исчезают две связи наследования, заменяясь отношениями
+композиции. Предметные зависимости компонентов не меняются, поэтому
+метрики Ce и Ca на предыдущем графе остаются справедливыми.
+Внутри Notification уменьшается зависимость каналов от деталей реализации сервиса,
+а техническая сериализация отделяется от предметной проверки уведомления.
+Добавление адаптера не означает автоматического уменьшения числа всех
+связей между классами.
+
+Выбор паттернов обоснован их назначением: фасад упрощает последовательность
+вызовов клиента, адаптер согласует несовместимые интерфейсы,
+а делегирование заменяет зависимость от базового класса композицией.
+Все три решения сохраняют контракты предметных компонентов.
+
 ## Проверка
 
 ```powershell
 uv run pytest tests/test_facade.py -v
+uv run pytest tests/test_notification_contract.py tests/test_notification_composition.py -v
 uv run pytest tests/test_integration.py -v
 uv run pytest -v
 ```
@@ -128,3 +203,6 @@ uv run pytest -v
 
 Существующие интеграционные тесты демонстрационного сценария проверяют
 работу нового фасада со всеми четырьмя конфигурациями Catalog и Notification.
+
+Проверки Notification подтверждают сохранение контракта для двух каналов,
+корректную адаптацию текста и явное делегирование операций сервису.
