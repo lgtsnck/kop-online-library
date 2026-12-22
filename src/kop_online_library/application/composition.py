@@ -21,6 +21,7 @@ from ..components.user.in_memory import InMemoryUser
 from ..components.user.models import Credentials, ProfileData
 from .book_available import BookAvailableHandler
 from .config import AppConfig
+from .facade import LibraryFacade
 
 
 def _utc_now() -> datetime:
@@ -40,6 +41,7 @@ class LibraryApplication:
     favorites: InMemoryFavorites
     notification: ConsoleNotification | FileNotification
     availability_handler: BookAvailableHandler
+    facade: LibraryFacade
     _resources: ExitStack = field(repr=False, compare=False)
 
     def close(self) -> None:
@@ -143,6 +145,16 @@ def build_application(
             drain_events=inventory.drain_available_events,
         )
 
+        facade = LibraryFacade(
+            inventory_reader=inventory,
+            inventory_manager=inventory,
+            reservations=reservations,
+            reservation_lifecycle=reservations,
+            loans=loans,
+            loan_reader=loans,
+            process_available=availability_handler.process_pending,
+        )
+
         # Передаём владение ресурсами собранному приложению.
         return LibraryApplication(
             catalog=catalog,
@@ -154,5 +166,6 @@ def build_application(
             favorites=favorites,
             notification=notification,
             availability_handler=availability_handler,
+            facade=facade,
             _resources=resources.pop_all(),
         )

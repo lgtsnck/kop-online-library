@@ -153,11 +153,12 @@ def run_demo(
         _require_success(app.users.set_reader_status(
             librarian, blocked.user_id, ReaderStatus.BLOCKED
         ), "Блокировка читателя")
-        _check(app.inventory.get_available_count(book.book_id) == 0, "Ожидалось отсутствие экземпляров")
+        _check(app.facade.get_available_count(book.book_id) == 0, "Ожидалось отсутствие экземпляров")
         show("3. Книга добавлена в избранное при пустом фонде. Один читатель заблокирован.")
 
-        def process_events(*, expected: int) -> None:
-            current = app.availability_handler.process_pending()
+        def check_events(
+            current: tuple[BookAvailableReport, ...], *, expected: int,
+        ) -> None:
             reports.extend(current)
             _check(len(current) == expected, "Неожиданное число событий BookAvailable")
             for report in current:
@@ -170,46 +171,48 @@ def run_demo(
                 show(f"   BookAvailable: отправлено {len(report.notified)}, пропущено {len(report.skipped)}.")
 
         def check_copy(expected: CopyStatus, count: int) -> BookCopy:
-            current = app.inventory.get_copy(copy.copy_id)
+            current = app.facade.get_copy(copy.copy_id)
             if current is None or current.status is not expected:
                 raise DemoError(f"Ожидалось состояние экземпляра {expected}")
-            _check(app.inventory.get_available_count(book.book_id) == count,
+            _check(app.facade.get_available_count(book.book_id) == count,
                    "Неожиданное количество свободных экземпляров")
             return current
 
-        copy = _require_data(app.inventory.add_copy(
+        copy_outcome = app.facade.add_copy(
             librarian, book.book_id, "DEMO-001", "Стеллаж 1, полка 1"
-        ), "Регистрация экземпляра")
+        )
+        copy = _require_data(copy_outcome.result, "Регистрация экземпляра")
         show("4. Зарегистрирован первый экземпляр.")
-        process_events(expected=1)
+        check_events(copy_outcome.availability_reports, expected=1)
         check_copy(CopyStatus.AVAILABLE, 1)
 
-        result = app.reservations.create_reservation(reader, book.book_id)
-        process_events(expected=0)
-        reservation = _require_data(result, "Бронирование книги")
+        reservation_outcome = app.facade.create_reservation(reader, book.book_id)
+        check_events(reservation_outcome.availability_reports, expected=0)
+        reservation = _require_data(reservation_outcome.result, "Бронирование книги")
         _check(reservation.status is ReservationStatus.ACTIVE, "Бронь не активна")
         _check(reservation.copy_id == copy.copy_id, "Закреплён другой экземпляр")
         check_copy(CopyStatus.HELD, 0)
         show("5. Создана бронь ACTIVE. Экземпляр HELD, свободных экземпляров нет.")
 
-        # Обрабатываем события и после отказов, поскольку истечение броней
-        # может фиксироваться независимо от результата основной операции.
-        rejected = app.reservations.create_reservation(observer, book.book_id)
-        process_events(expected=0)
+        # Фасад обрабатывает подтверждённые события даже при отказе операции.
+        rejected_reservation = app.facade.create_reservation(observer, book.book_id)
+        rejected = rejected_reservation.result
+        check_events(rejected_reservation.availability_reports, expected=0)
         _check(rejected.error_code is ErrorCode.NO_AVAILABLE_COPIES,
                "Ожидался отказ в повторном бронировании последнего экземпляра")
-        rejected_issue = app.loans.issue_book(librarian, observer.user_id, copy.copy_id)
-        process_events(expected=0)
+        rejected_loan = app.facade.issue_book(librarian, observer.user_id, copy.copy_id)
+        rejected_issue = rejected_loan.result
+        check_events(rejected_loan.availability_reports, expected=0)
         _check(rejected_issue.error_code is ErrorCode.RESERVED_BY_ANOTHER_READER,
                "Ожидался отказ в выдаче чужой брони")
         check_copy(CopyStatus.HELD, 0)
         show(f"6. Второму читателю отказано: {rejected.error_code}, {rejected_issue.error_code}.")
 
-        result = app.loans.issue_book(librarian, reader.user_id, copy.copy_id)
-        process_events(expected=0)
-        loan = _require_data(result, "Выдача книги")
+        loan_outcome = app.facade.issue_book(librarian, reader.user_id, copy.copy_id)
+        check_events(loan_outcome.availability_reports, expected=0)
+        loan = _require_data(loan_outcome.result, "Выдача книги")
         reservation = _require_data(
-            app.reservations.get_reservation(reader, reservation.reservation_id),
+            app.facade.get_reservation(reader, reservation.reservation_id),
             "Проверка бронирования",
         )
         _check(loan.status is LoanStatus.ACTIVE, "Выдача не активна")
@@ -218,13 +221,13 @@ def run_demo(
         check_copy(CopyStatus.ON_LOAN, 0)
         show("7. Книга выдана владельцу брони. Экземпляр ON_LOAN, бронь COMPLETED.")
 
-        result = app.loans.return_book(librarian, loan.loan_id)
+        loan_outcome = app.facade.return_book(librarian, loan.loan_id)
         show("8. Возврат книги.")
-        process_events(expected=1)
-        loan = _require_data(result, "Возврат книги")
+        check_events(loan_outcome.availability_reports, expected=1)
+        loan = _require_data(loan_outcome.result, "Возврат книги")
         final_copy = check_copy(CopyStatus.AVAILABLE, 1)
         _check(loan.status is LoanStatus.RETURNED, "Выдача не завершена")
-        history = _require_data(app.loans.list_loans(reader, LoanFilters()), "История выдач")
+        history = _require_data(app.facade.list_loans(reader, LoanFilters()), "История выдач")
         _check(history == [loan], "История выдач не соответствует результату")
 
         notifications = tuple(app.notification.list_history())
@@ -257,7 +260,7 @@ def run_demo(
             copy=final_copy,
             reservation=reservation,
             loan=loan,
-            available_count=app.inventory.get_available_count(book.book_id),
+            available_count=app.facade.get_available_count(book.book_id),
             notifications=notifications,
             availability_reports=tuple(reports),
         )
