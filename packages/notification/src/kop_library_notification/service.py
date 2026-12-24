@@ -103,7 +103,7 @@ class NotificationService:
             code, message, detail=DeliveryDetail(state, notification_id)
         )
 
-    def send_notification(
+    def send(
         self, recipient_id: UserId, event_type: NotificationEventType, message: str
     ) -> Result[Notification]:
         if not isinstance(recipient_id, UUID):

@@ -37,11 +37,11 @@ class ConsoleNotification:
             NotificationChannel.CONSOLE, deliver, history, clock
         )
 
-    def send_notification(
+    def send(
         self, recipient_id: UserId, event_type: NotificationEventType, message: str,
     ) -> Result[Notification]:
         # Проверки, отправку и фиксацию истории выполняет вложенный сервис.
-        return self._service.send_notification(recipient_id, event_type, message)
+        return self._service.send(recipient_id, event_type, message)
 
     def list_history(self) -> list[Notification]:
         return self._service.list_history()

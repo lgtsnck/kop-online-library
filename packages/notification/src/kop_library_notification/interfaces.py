@@ -7,11 +7,11 @@ from kop_library_common.result import Result
 from .models import Notification, NotificationEventType, NotificationStatus
 
 
-CONTRACT_VERSION = "1.1.0"
+CONTRACT_VERSION = "2.0.0"
 
 
 class NotificationSender(Protocol):
-    def send_notification(
+    def send(
         self, recipient_id: UserId, event_type: NotificationEventType, message: str
     ) -> Result[Notification]: ...
 
