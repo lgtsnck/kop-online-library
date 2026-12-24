@@ -23,6 +23,7 @@ from kop_online_library.components.loan.in_memory import InMemoryLoan
 from kop_library_notification.adapter import TextStreamDeliveryAdapter
 from kop_library_notification.console import ConsoleNotification
 from kop_library_notification.file import FileNotification
+from kop_library_notification.interfaces import NotificationStatistics
 from kop_library_notification.models import (
     DeliveryDetail, DeliveryState, NotificationChannel,
     NotificationEventType, NotificationStatus,
@@ -298,3 +299,36 @@ def test_result_optional_detail_is_backward_compatible():
     assert not result.is_success and result.data is None
     assert result.detail.delivery_state is DeliveryState.CONFIRMED
     assert Result[bool].success(False).is_success
+
+
+def test_count_history_empty_and_success(env, recipient_id):
+    statistics: NotificationStatistics = env.provider
+    assert statistics.count_history() == 0
+    assert statistics.count_history(NotificationStatus.SENT) == 0
+    assert env.provider.send_notification(recipient_id, EVENT, "Сообщение").is_success
+    assert env.provider.send_notification(recipient_id, EVENT, "Второе сообщение").is_success
+    before = env.provider.list_history()
+    assert statistics.count_history() == 2
+    assert statistics.count_history(NotificationStatus.SENT) == 2
+    assert statistics.count_history(NotificationStatus.FAILED) == 0
+    assert statistics.count_history(NotificationStatus.PENDING) == 0
+    assert env.provider.list_history() == before
+    assert len(env.read_payloads()) == 2
+
+
+def test_count_history_failed_and_pending(env, recipient_id):
+    env.make_unavailable()
+    assert not env.provider.send_notification(recipient_id, EVENT, "Не доставлено").is_success
+    with patch.object(env.history, "replace", side_effect=RuntimeError("Storage unavailable")):
+        result = env.provider.send_notification(recipient_id, EVENT, "Результат не сохранён")
+    assert result.error_code is ErrorCode.STORAGE_ERROR
+    assert env.provider.count_history() == 2
+    assert env.provider.count_history(NotificationStatus.SENT) == 0
+    assert env.provider.count_history(NotificationStatus.FAILED) == 1
+    assert env.provider.count_history(NotificationStatus.PENDING) == 1
+
+
+def test_count_history_invalid_status(env):
+    with pytest.raises(ValueError, match="Invalid notification status filter"):
+        env.provider.count_history("SENT")
+    assert env.provider.list_history() == []

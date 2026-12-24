@@ -242,6 +242,16 @@ def run_demo(
         _check(all(item.status is NotificationStatus.SENT for item in notifications),
                "Не все уведомления переданы выбранному каналу")
 
+        # Статистика предоставляется дополнительным контрактом Notification 1.1.0.
+        total_count = app.notification.count_history()
+        sent_count = app.notification.count_history(NotificationStatus.SENT)
+        failed_count = app.notification.count_history(NotificationStatus.FAILED)
+        pending_count = app.notification.count_history(NotificationStatus.PENDING)
+        _check(total_count == len(notifications) == sent_count,
+               "Статистика уведомлений не согласована с историей")
+        _check(failed_count == 0 and pending_count == 0,
+               "В истории присутствуют неудачные или незавершённые попытки")
+
         show("")
         show("Демонстрация завершена успешно.")
         show(f"Экземпляр: {final_copy.status}")
@@ -249,7 +259,8 @@ def run_demo(
         show(f"Выдача: {loan.status}")
         show("Свободных экземпляров: 1")
         show(f"Событий BookAvailable: {len(reports)}")
-        show(f"Передано уведомлений: {len(notifications)}")
+        show(f"Передано уведомлений: {sent_count}")
+        show(f"История уведомлений: всего {total_count}, FAILED {failed_count}, PENDING {pending_count}.")
         if config.notification_provider == "file":
             show(f"Файл уведомлений: {config.notification_file}")
         if config.catalog_provider == "sqlite":

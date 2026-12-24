@@ -159,13 +159,13 @@ wheels = [
 
 [[package]]
 name = "kop-library-notification"
-version = "1.0.0"
+version = "1.1.0"
 source = { registry = "wheelhouse" }
 dependencies = [
     { name = "kop-library-common" },
 ]
 wheels = [
-    { path = "kop_library_notification-1.0.0-py3-none-any.whl" },
+    { path = "kop_library_notification-1.1.0-py3-none-any.whl" },
 ]
 
 [[package]]
@@ -191,7 +191,7 @@ requires-dist = [
     { name = "dependency-injector", specifier = ">=4.49.1" },
     { name = "fastapi", specifier = ">=0.168.4" },
     { name = "kop-library-common", specifier = "==1.0.0" },
-    { name = "kop-library-notification", specifier = "==1.0.0" },
+    { name = "kop-library-notification", specifier = "==1.1.0" },
     { name = "uvicorn", specifier = ">=0.58.0" },
 ]
 
