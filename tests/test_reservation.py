@@ -39,7 +39,7 @@ class RecordingNotification:
         self.events = []
         self.fail = False
 
-    def send_notification(self, recipient_id, event_type, message):
+    def send(self, recipient_id, event_type, message):
         self.events.append((recipient_id, event_type, message))
         if self.fail:
             return Result[Notification].failure(ErrorCode.STORAGE_ERROR, "Delivery failed")

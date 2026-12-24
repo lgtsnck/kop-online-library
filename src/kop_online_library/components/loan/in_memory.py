@@ -88,7 +88,7 @@ class InMemoryLoan:
         # Уведомление передаётся только после фиксации основной операции.
         # Отказ канала не изменяет историю выдач.
         try:
-            self._notification.send_notification(loan.reader_id, event, message)
+            self._notification.send(loan.reader_id, event, message)
         except Exception:
             pass
 

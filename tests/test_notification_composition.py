@@ -100,7 +100,7 @@ def assert_delegation(provider) -> None:
 
     with (
         patch.object(
-            NotificationService, "send_notification",
+            NotificationService, "send",
             autospec=True, return_value=result,
         ) as send,
         patch.object(
@@ -108,7 +108,7 @@ def assert_delegation(provider) -> None:
             autospec=True, return_value=snapshots,
         ) as history,
     ):
-        actual = provider.send_notification(
+        actual = provider.send(
             notification.recipient_id, EVENT, notification.message
         )
         assert actual is result
@@ -138,7 +138,7 @@ def test_console_resolves_default_stream_when_sending():
     provider = ConsoleNotification(clock=lambda: NOW)
     with StringIO() as stream:
         with patch("sys.stdout", stream):
-            result = provider.send_notification(UserId(uuid4()), EVENT, "Книга доступна")
+            result = provider.send(UserId(uuid4()), EVENT, "Книга доступна")
         assert result.is_success
         assert json.loads(stream.getvalue())["channel"] == "CONSOLE"
         assert not stream.closed

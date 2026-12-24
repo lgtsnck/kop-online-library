@@ -119,7 +119,7 @@ class BookAvailableHandler:
                 continue
 
             try:
-                result = self._notification.send_notification(
+                result = self._notification.send(
                     reader_id, NotificationEventType.BOOK_AVAILABLE, message
                 )
                 if result.is_success:

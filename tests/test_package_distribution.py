@@ -25,10 +25,10 @@ def test_common_types_are_shared() -> None:
 def test_installed_wheel_distributions() -> None:
     for name, module, expected_version in (
         ("kop-library-common", kop_library_common, "1.0.0"),
-        ("kop-library-notification", kop_library_notification, "1.1.0"),
+        ("kop-library-notification", kop_library_notification, "2.0.0"),
     ):
         installed = distribution(name)
         assert installed.version == expected_version
         package_file = installed.locate_file(f"{module.__name__}/__init__.py")
         assert Path(module.__file__).resolve() == Path(package_file).resolve()
-    assert CONTRACT_VERSION == "1.1.0"
+    assert CONTRACT_VERSION == "2.0.0"

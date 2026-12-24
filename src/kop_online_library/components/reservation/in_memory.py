@@ -102,7 +102,7 @@ class InMemoryReservation:
         # Ошибка доставки не меняет подтверждённое бронирование.
         for recipient_id, event_type, message in notices:
             try:
-                self._notification.send_notification(recipient_id, event_type, message)
+                self._notification.send(recipient_id, event_type, message)
             except Exception:
                 pass
 

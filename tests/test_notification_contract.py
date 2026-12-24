@@ -23,7 +23,7 @@ from kop_online_library.components.loan.in_memory import InMemoryLoan
 from kop_library_notification.adapter import TextStreamDeliveryAdapter
 from kop_library_notification.console import ConsoleNotification
 from kop_library_notification.file import FileNotification
-from kop_library_notification.interfaces import NotificationStatistics
+from kop_library_notification.interfaces import NotificationSender, NotificationStatistics
 from kop_library_notification.models import (
     DeliveryDetail, DeliveryState, NotificationChannel,
     NotificationEventType, NotificationStatus,
@@ -83,7 +83,7 @@ def env(channel, tmp_path):
 
 def test_success_persists_result_and_delivers_message(env, recipient_id):
     message = 'Книга «Компоненты» доступна.\nПроверь каталог.'
-    result = env.provider.send_notification(recipient_id, EVENT, message)
+    result = env.provider.send(recipient_id, EVENT, message)
     assert result.is_success and result.data is not None
     notification = result.data
     assert notification.status is NotificationStatus.SENT
@@ -108,7 +108,7 @@ def test_success_persists_result_and_delivers_message(env, recipient_id):
 def test_all_event_types_and_unique_identifiers(env, recipient_id):
     ids = set()
     for event in NotificationEventType:
-        result = env.provider.send_notification(recipient_id, event, "Сообщение")
+        result = env.provider.send(recipient_id, event, "Сообщение")
         assert result.is_success and result.data is not None
         ids.add(result.data.notification_id)
     assert len(ids) == len(NotificationEventType)
@@ -117,7 +117,7 @@ def test_all_event_types_and_unique_identifiers(env, recipient_id):
 
 
 def test_invalid_recipient_does_not_create_history(env):
-    result = env.provider.send_notification("invalid", EVENT, "Сообщение")
+    result = env.provider.send("invalid", EVENT, "Сообщение")
     assert result.error_code is ErrorCode.INVALID_RECIPIENT_ID
     assert result.data is None
     assert result.detail == DeliveryDetail(DeliveryState.NOT_SENT)
@@ -126,7 +126,7 @@ def test_invalid_recipient_does_not_create_history(env):
 
 
 def test_invalid_event_does_not_create_history(env, recipient_id):
-    result = env.provider.send_notification(recipient_id, "BOOK_AVAILABLE", "Сообщение")
+    result = env.provider.send(recipient_id, "BOOK_AVAILABLE", "Сообщение")
     assert result.error_code is ErrorCode.INVALID_EVENT_TYPE
     assert result.detail == DeliveryDetail(DeliveryState.NOT_SENT)
     assert env.provider.list_history() == []
@@ -135,7 +135,7 @@ def test_invalid_event_does_not_create_history(env, recipient_id):
 
 def test_empty_message_does_not_create_history(env, recipient_id):
     for message in ("", " \t\n", None):
-        result = env.provider.send_notification(recipient_id, EVENT, message)
+        result = env.provider.send(recipient_id, EVENT, message)
         assert result.error_code is ErrorCode.EMPTY_MESSAGE
         assert result.detail == DeliveryDetail(DeliveryState.NOT_SENT)
     assert env.provider.list_history() == []
@@ -144,7 +144,7 @@ def test_empty_message_does_not_create_history(env, recipient_id):
 
 def test_channel_unavailable_records_failed(env, recipient_id):
     env.make_unavailable()
-    result = env.provider.send_notification(recipient_id, EVENT, "Сообщение")
+    result = env.provider.send(recipient_id, EVENT, "Сообщение")
     assert result.error_code is ErrorCode.CHANNEL_UNAVAILABLE
     assert result.data is None
     records = env.provider.list_history()
@@ -156,7 +156,7 @@ def test_channel_unavailable_records_failed(env, recipient_id):
 
 def test_initial_history_failure_prevents_delivery(env, recipient_id):
     with patch.object(env.history, "insert", side_effect=RuntimeError("Storage unavailable")):
-        result = env.provider.send_notification(recipient_id, EVENT, "Сообщение")
+        result = env.provider.send(recipient_id, EVENT, "Сообщение")
     assert result.error_code is ErrorCode.STORAGE_ERROR
     assert result.data is None
     assert result.detail.delivery_state is DeliveryState.NOT_SENT
@@ -166,7 +166,7 @@ def test_initial_history_failure_prevents_delivery(env, recipient_id):
 
 def test_history_update_failure_after_delivery(env, recipient_id):
     with patch.object(env.history, "replace", side_effect=RuntimeError("Storage unavailable")):
-        result = env.provider.send_notification(recipient_id, EVENT, "Сообщение")
+        result = env.provider.send(recipient_id, EVENT, "Сообщение")
     assert result.error_code is ErrorCode.STORAGE_ERROR
     assert result.data is None
     records = env.provider.list_history()
@@ -178,7 +178,7 @@ def test_history_update_failure_after_delivery(env, recipient_id):
 def test_history_update_failure_after_channel_failure(env, recipient_id):
     env.make_unavailable()
     with patch.object(env.history, "replace", side_effect=RuntimeError("Storage unavailable")):
-        result = env.provider.send_notification(recipient_id, EVENT, "Сообщение")
+        result = env.provider.send(recipient_id, EVENT, "Сообщение")
     assert result.error_code is ErrorCode.STORAGE_ERROR
     assert result.data is None
     records = env.provider.list_history()
@@ -194,12 +194,12 @@ def test_flush_failure_leaves_delivery_uncertain(channel, tmp_path, recipient_id
     stream = BrokenStream()
     if channel == "console":
         provider = ConsoleNotification(stream)
-        result = provider.send_notification(recipient_id, EVENT, "Сообщение")
+        result = provider.send(recipient_id, EVENT, "Сообщение")
         assert stream.getvalue()
     else:
         provider = FileNotification(tmp_path / "notifications.jsonl")
         with patch.object(Path, "open", return_value=stream):
-            result = provider.send_notification(recipient_id, EVENT, "Сообщение")
+            result = provider.send(recipient_id, EVENT, "Сообщение")
 
     assert result.error_code is ErrorCode.DELIVERY_ERROR
     assert result.data is None
@@ -219,14 +219,14 @@ def test_pending_is_recorded_before_channel_write(env, recipient_id):
         original(adapter, notification)
 
     with patch.object(TextStreamDeliveryAdapter, "deliver", new=inspect_pending):
-        result = env.provider.send_notification(recipient_id, EVENT, "Сообщение")
+        result = env.provider.send(recipient_id, EVENT, "Сообщение")
     assert result.is_success
     assert len(observed) == 1 and observed[0].status is NotificationStatus.PENDING
     assert observed[0].notification_id == result.data.notification_id
 
 
 def test_history_snapshot_is_independent(env, recipient_id):
-    result = env.provider.send_notification(recipient_id, EVENT, "Сообщение")
+    result = env.provider.send(recipient_id, EVENT, "Сообщение")
     assert result.is_success
     records = env.provider.list_history()
     records.clear()
@@ -238,7 +238,7 @@ def test_concurrent_sends_keep_distinct_history(env, recipient_id):
 
     def send(number):
         barrier.wait()
-        return env.provider.send_notification(recipient_id, EVENT, f"Сообщение {number}")
+        return env.provider.send(recipient_id, EVENT, f"Сообщение {number}")
 
     with ThreadPoolExecutor(max_workers=2) as pool:
         results = list(pool.map(send, range(2)))
@@ -305,8 +305,8 @@ def test_count_history_empty_and_success(env, recipient_id):
     statistics: NotificationStatistics = env.provider
     assert statistics.count_history() == 0
     assert statistics.count_history(NotificationStatus.SENT) == 0
-    assert env.provider.send_notification(recipient_id, EVENT, "Сообщение").is_success
-    assert env.provider.send_notification(recipient_id, EVENT, "Второе сообщение").is_success
+    assert env.provider.send(recipient_id, EVENT, "Сообщение").is_success
+    assert env.provider.send(recipient_id, EVENT, "Второе сообщение").is_success
     before = env.provider.list_history()
     assert statistics.count_history() == 2
     assert statistics.count_history(NotificationStatus.SENT) == 2
@@ -318,9 +318,9 @@ def test_count_history_empty_and_success(env, recipient_id):
 
 def test_count_history_failed_and_pending(env, recipient_id):
     env.make_unavailable()
-    assert not env.provider.send_notification(recipient_id, EVENT, "Не доставлено").is_success
+    assert not env.provider.send(recipient_id, EVENT, "Не доставлено").is_success
     with patch.object(env.history, "replace", side_effect=RuntimeError("Storage unavailable")):
-        result = env.provider.send_notification(recipient_id, EVENT, "Результат не сохранён")
+        result = env.provider.send(recipient_id, EVENT, "Результат не сохранён")
     assert result.error_code is ErrorCode.STORAGE_ERROR
     assert env.provider.count_history() == 2
     assert env.provider.count_history(NotificationStatus.SENT) == 0
@@ -332,3 +332,14 @@ def test_count_history_invalid_status(env):
     with pytest.raises(ValueError, match="Invalid notification status filter"):
         env.provider.count_history("SENT")
     assert env.provider.list_history() == []
+
+
+def test_major_version_requires_new_method(env, recipient_id):
+    # Старое имя намеренно удалено из контракта и обеих реализаций.
+    sender: NotificationSender = env.provider
+    assert not hasattr(NotificationSender, "send_notification")
+    assert not hasattr(sender, "send_notification")
+    result = sender.send(recipient_id, EVENT, "Сообщение версии 2.0.0")
+    assert result.is_success
+    assert env.provider.count_history(NotificationStatus.SENT) == 1
+    assert len(env.read_payloads()) == 1
