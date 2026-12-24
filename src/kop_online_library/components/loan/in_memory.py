@@ -13,8 +13,8 @@ from ...common.result import Result
 from ...common.security import ActorContext, Role
 from ..inventory.interfaces import InventoryAllocation, InventoryReader
 from ..inventory.models import BookCopy, CopyStatus
-from ..notification.interfaces import NotificationSender
-from ..notification.models import NotificationEventType
+from kop_library_notification.interfaces import NotificationSender
+from kop_library_notification.models import NotificationEventType
 from ..reservation.interfaces import ReservationLifecycle, ReservationLookup
 from ..reservation.models import Reservation
 from ..user.interfaces import UserDirectory

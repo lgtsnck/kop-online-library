@@ -18,7 +18,7 @@ from kop_online_library.components.catalog.interfaces import CatalogReader
 from kop_online_library.components.catalog.models import Book, BookData, BookFilters
 from kop_online_library.components.catalog.service import CatalogStorageError
 from kop_online_library.components.catalog.sqlite import SQLiteCatalog
-from kop_online_library.components.notification.console import ConsoleNotification
+from kop_library_notification.console import ConsoleNotification
 
 
 SINGLETON_COMPONENTS = (

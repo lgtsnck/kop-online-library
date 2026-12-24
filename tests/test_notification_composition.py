@@ -9,13 +9,13 @@ from uuid import uuid4
 from kop_online_library.common.errors import ErrorCode
 from kop_online_library.common.identifiers import NotificationId, UserId
 from kop_online_library.common.result import Result
-from kop_online_library.components.notification.adapter import TextStreamDeliveryAdapter
-from kop_online_library.components.notification.console import ConsoleNotification
-from kop_online_library.components.notification.file import FileNotification
-from kop_online_library.components.notification.models import (
+from kop_library_notification.adapter import TextStreamDeliveryAdapter
+from kop_library_notification.console import ConsoleNotification
+from kop_library_notification.file import FileNotification
+from kop_library_notification.models import (
     DeliveryState, Notification, NotificationChannel, NotificationEventType,
 )
-from kop_online_library.components.notification.service import ChannelError, NotificationService
+from kop_library_notification.service import ChannelError, NotificationService
 
 
 EVENT = NotificationEventType.BOOK_AVAILABLE

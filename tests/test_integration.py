@@ -20,7 +20,7 @@ from kop_online_library.components.catalog.models import Book, BookData, BookFil
 from kop_online_library.components.catalog.sqlite import SQLiteCatalog
 from kop_online_library.components.inventory.models import BookCopy, CopyStatus
 from kop_online_library.components.loan.models import LoanFilters, LoanStatus
-from kop_online_library.components.notification.models import (
+from kop_library_notification.models import (
     NotificationEventType as Event, NotificationStatus,
 )
 from kop_online_library.components.reservation.models import ReservationStatus

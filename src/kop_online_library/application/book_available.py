@@ -8,8 +8,8 @@ from ..common.identifiers import UserId
 from ..components.catalog.interfaces import CatalogReader
 from ..components.favorites.interfaces import FavoritesLookup
 from ..components.inventory.models import BookAvailable
-from ..components.notification.interfaces import NotificationSender
-from ..components.notification.models import NotificationEventType
+from kop_library_notification.interfaces import NotificationSender
+from kop_library_notification.models import NotificationEventType
 from ..components.user.interfaces import UserDirectory
 from ..components.user.models import AccountStatus, ReaderStatus
 

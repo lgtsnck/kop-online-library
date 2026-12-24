@@ -17,7 +17,7 @@ from kop_online_library.components.catalog.in_memory import InMemoryCatalog
 from kop_online_library.components.catalog.models import BookData
 from kop_online_library.components.inventory.in_memory import InMemoryInventory
 from kop_online_library.components.inventory.models import CopyStatus
-from kop_online_library.components.notification.models import (
+from kop_library_notification.models import (
     Notification, NotificationChannel, NotificationEventType, NotificationStatus,
 )
 from kop_online_library.components.reservation.in_memory import InMemoryReservation

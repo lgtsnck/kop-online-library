@@ -1,21 +1,7 @@
-from dataclasses import dataclass
-from enum import StrEnum
-from typing import NewType
+"""Совместимость прежнего пути импорта с пакетом общих типов."""
 
-from .identifiers import UserId
-
-
-class Role(StrEnum):
-    READER = "READER"
-    LIBRARIAN = "LIBRARIAN"
-    ADMIN = "ADMIN"
-    SUPER_ADMIN = "SUPER_ADMIN"
-
-
-SessionToken = NewType("SessionToken", str)
-
-
-@dataclass(frozen=True, slots=True)
-class ActorContext:
-    user_id: UserId
-    role: Role
+from kop_library_common.security import (
+    Role as Role,
+    SessionToken as SessionToken,
+    ActorContext as ActorContext,
+)

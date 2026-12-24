@@ -20,14 +20,14 @@ from kop_online_library.components.catalog.in_memory import InMemoryCatalog
 from kop_online_library.components.catalog.models import BookData
 from kop_online_library.components.inventory.in_memory import InMemoryInventory
 from kop_online_library.components.loan.in_memory import InMemoryLoan
-from kop_online_library.components.notification.adapter import TextStreamDeliveryAdapter
-from kop_online_library.components.notification.console import ConsoleNotification
-from kop_online_library.components.notification.file import FileNotification
-from kop_online_library.components.notification.models import (
+from kop_library_notification.adapter import TextStreamDeliveryAdapter
+from kop_library_notification.console import ConsoleNotification
+from kop_library_notification.file import FileNotification
+from kop_library_notification.models import (
     DeliveryDetail, DeliveryState, NotificationChannel,
     NotificationEventType, NotificationStatus,
 )
-from kop_online_library.components.notification.service import InMemoryNotificationHistory
+from kop_library_notification.service import InMemoryNotificationHistory
 from kop_online_library.components.reservation.in_memory import InMemoryReservation
 from kop_online_library.components.user.in_memory import InMemoryUser
 from kop_online_library.components.user.models import Credentials, ProfileData

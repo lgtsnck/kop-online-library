@@ -1,11 +1,11 @@
-from typing import NewType
-from uuid import UUID
+"""Совместимость прежнего пути импорта с пакетом общих типов."""
 
-
-BookId = NewType("BookId", UUID)
-CopyId = NewType("CopyId", UUID)
-UserId = NewType("UserId", UUID)
-ReservationId = NewType("ReservationId", UUID)
-HoldId = NewType("HoldId", UUID)
-LoanId = NewType("LoanId", UUID)
-NotificationId = NewType("NotificationId", UUID)
+from kop_library_common.identifiers import (
+    BookId as BookId,
+    CopyId as CopyId,
+    UserId as UserId,
+    ReservationId as ReservationId,
+    HoldId as HoldId,
+    LoanId as LoanId,
+    NotificationId as NotificationId,
+)

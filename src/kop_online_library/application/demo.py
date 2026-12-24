@@ -13,7 +13,7 @@ from ..common.security import ActorContext, Role
 from ..components.catalog.models import Book, BookData, BookFilters
 from ..components.inventory.models import BookCopy, CopyStatus
 from ..components.loan.models import Loan, LoanFilters, LoanStatus
-from ..components.notification.models import (
+from kop_library_notification.models import (
     Notification, NotificationEventType, NotificationStatus,
 )
 from ..components.reservation.models import Reservation, ReservationStatus

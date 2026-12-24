@@ -21,7 +21,7 @@ from kop_online_library.components.inventory.in_memory import InMemoryInventory
 from kop_online_library.components.inventory.models import CopyStatus
 from kop_online_library.components.loan.in_memory import InMemoryLoan
 from kop_online_library.components.loan.models import LoanFilters, LoanStatus
-from kop_online_library.components.notification.models import (
+from kop_library_notification.models import (
     Notification, NotificationChannel, NotificationEventType, NotificationStatus,
 )
 from kop_online_library.components.reservation.in_memory import InMemoryReservation

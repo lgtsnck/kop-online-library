@@ -14,8 +14,8 @@ from ..components.catalog.sqlite import SQLiteCatalog
 from ..components.favorites.in_memory import InMemoryFavorites
 from ..components.inventory.in_memory import InMemoryInventory
 from ..components.loan.in_memory import InMemoryLoan
-from ..components.notification.console import ConsoleNotification
-from ..components.notification.file import FileNotification
+from kop_library_notification.console import ConsoleNotification
+from kop_library_notification.file import FileNotification
 from ..components.reservation.in_memory import InMemoryReservation
 from ..components.user.in_memory import InMemoryUser
 from ..components.user.models import Credentials, ProfileData

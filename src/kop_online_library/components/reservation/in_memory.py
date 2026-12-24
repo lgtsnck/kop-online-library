@@ -14,8 +14,8 @@ from ...common.security import ActorContext, Role
 from ..catalog.interfaces import CatalogReader
 from ..inventory.interfaces import InventoryAllocation, InventoryReader
 from ..inventory.models import CopyStatus
-from ..notification.interfaces import NotificationSender
-from ..notification.models import NotificationEventType
+from kop_library_notification.interfaces import NotificationSender
+from kop_library_notification.models import NotificationEventType
 from ..user.interfaces import UserDirectory
 from ..user.models import AccountStatus, ReaderStatus
 from .models import Reservation, ReservationFilters, ReservationStatus
