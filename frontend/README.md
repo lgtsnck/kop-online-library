@@ -1,16 +1,85 @@
-# React + Vite
+# Клиентская часть онлайн-библиотеки
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Клиентское приложение ЛР5 на React и Vite. Веб-интерфейс обращается
+к компонентной системе Python через HTTP API на FastAPI.
 
-Currently, two official plugins are available:
+## Возможности
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- Просмотр каталога и количества свободных экземпляров.
+- Поиск по названию или автору и фильтрация по наличию.
+- Добавление и удаление книг из избранного.
+- Просмотр избранных книг и обновление каталога.
 
-## React Compiler
+## Требования
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+Проверенное окружение: Node.js 26.15.1, npm 11.21.3, React 19.3.1,
+Vite 8.4.6 и ESLint 10.17.0. Версии npm-зависимостей зафиксированы
+в package-lock.json.
 
-## Expanding the ESLint configuration
+Серверная часть использует Python 3.14 и uv. Общая инструкция
+по установке приведена в [README проекта](../README.md).
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+## Запуск
+
+Выполнить из корневого каталога репозитория.
+
+```powershell
+uv sync --locked
+npm --prefix frontend ci
+```
+
+В первом терминале запустить HTTP API.
+
+```powershell
+uv run uvicorn kop_online_library.api.app:app --host 127.0.0.1 --port 8000
+```
+
+Во втором терминале запустить клиентскую часть.
+
+```powershell
+npm --prefix frontend run dev
+```
+
+Открыть в браузере http://127.0.0.1:5173 или адрес, указанный Vite
+в терминале. API доступен по адресу http://127.0.0.1:8000/docs.
+
+Vite перенаправляет запросы /api к FastAPI через прокси.
+Не требуется отдельно настраивать CORS для этой локальной схемы.
+
+## Тестирование и сборка
+
+```powershell
+npm --prefix frontend test
+npm --prefix frontend run lint
+npm --prefix frontend run build
+```
+
+Результат сборки сохраняется в frontend/dist и не включается в Git.
+Для просмотра собранной версии остановить сервер разработки,
+оставить HTTP API запущенным и выполнить следующую команду.
+
+```powershell
+npm --prefix frontend run preview
+```
+
+По умолчанию Vite Preview использует http://127.0.0.1:4173.
+Это локальный просмотр сборки, а не способ промышленного развёртывания.
+
+Тесты JavaScript проверяют HTTP-клиент с подменой fetch.
+Тесты Python выполняются отдельно командой uv run pytest -v.
+
+## Архитектура
+
+App управляет общим состоянием. Header, CatalogFilters, BookList и BookCard
+получают данные и обработчики через Props. Button используется в разных
+частях интерфейса. Модуль src/api/libraryApi.js отвечает за HTTP-запросы.
+
+Подробности: [архитектура клиентской части и HTTP API](../docs/frontend.md).
+
+## Ограничения
+
+Веб-демонстрация работает только локально. При запуске сервер создаёт
+начальные данные в памяти и одну демонстрационную учётную запись читателя
+для клиентских операций. Изменения сохраняются до перезапуска API.
+Полноценная веб-аутентификация и операции бронирования в UI отсутствуют.
+Консольная демонстрация ЛР2–ЛР4 остаётся доступной независимо от frontend.
