@@ -1,122 +1,155 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
+import { useEffect, useState } from 'react'
+import { getBooks, getFavorites, setFavorite } from './api/libraryApi.js'
+import Header from './components/Header.jsx'
+import CatalogFilters from './components/CatalogFilters.jsx'
+import BookList from './components/BookList.jsx'
+import Button from './components/Button.jsx'
 import './App.css'
 
-function App() {
-  const [count, setCount] = useState(0)
+export default function App() {
+  // Общее состояние принадлежит родительскому компоненту.
+  const [query, setQuery] = useState('')
+  const [request, setRequest] = useState({ query: '', availableOnly: false })
+  const [favoritesOnly, setFavoritesOnly] = useState(false)
+  const [books, setBooks] = useState([])
+  const [favoriteIds, setFavoriteIds] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState('')
+  const [actionError, setActionError] = useState('')
+  const [pendingId, setPendingId] = useState(null)
+
+  useEffect(() => {
+    // Отменяем устаревшие запросы, в том числе при повторном
+    // выполнении эффекта в React StrictMode.
+    const controller = new AbortController()
+
+    async function load() {
+      try {
+        const [catalog, favorites] = await Promise.all([
+          getBooks({ ...request, signal: controller.signal }),
+          getFavorites({ signal: controller.signal }),
+        ])
+        if (!controller.signal.aborted) {
+          setBooks(catalog)
+          setFavoriteIds(favorites.book_ids)
+        }
+      } catch (error) {
+        if (!controller.signal.aborted) {
+          setLoadError(error.message)
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setLoading(false)
+        }
+      }
+    }
+
+    load()
+    return () => controller.abort()
+  }, [request])
+
+  function loadCatalog(nextQuery, availableOnly) {
+    setLoading(true)
+    setLoadError('')
+    setActionError('')
+    setRequest({ query: nextQuery.trim(), availableOnly })
+  }
+
+  function resetFilters() {
+    setQuery('')
+    setFavoritesOnly(false)
+    loadCatalog('', false)
+  }
+
+  async function handleToggleFavorite(bookId, isFavorite) {
+    if (loading || pendingId !== null) {
+      return
+    }
+    setPendingId(bookId)
+    setActionError('')
+    try {
+      // Список обновляется только после подтверждения предметной
+      // операции сервером, а не изменяется оптимистически на клиенте.
+      const favorites = await setFavorite(bookId, isFavorite)
+      setFavoriteIds(favorites.book_ids)
+    } catch (error) {
+      setActionError(error.message)
+    } finally {
+      setPendingId(null)
+    }
+  }
+
+  const busy = loading || pendingId !== null
+  const visibleBooks = favoritesOnly
+    ? books.filter((book) => favoriteIds.includes(book.book_id))
+    : books
 
   return (
     <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
+      <Header
+        favoriteCount={favoriteIds.length}
+        onRefresh={() => loadCatalog(request.query, request.availableOnly)}
+        disabled={busy}
+      />
+      <main className="page">
+        <div className="page-heading">
+          <h1>Каталог книг</h1>
+          <p>Найдите книгу, проверьте доступность и сохраните её в избранном.</p>
         </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
 
-      <div className="ticks"></div>
+        <CatalogFilters
+          query={query}
+          availableOnly={request.availableOnly}
+          favoritesOnly={favoritesOnly}
+          onQueryChange={setQuery}
+          onSearch={() => loadCatalog(query, request.availableOnly)}
+          onAvailableChange={(value) => loadCatalog(query, value)}
+          onFavoritesChange={setFavoritesOnly}
+          onReset={resetFilters}
+          disabled={busy}
+        />
 
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
+        {actionError && <p className="error-message" role="alert">{actionError}</p>}
 
-      <div className="ticks"></div>
-      <section id="spacer"></section>
+        <section className="results" aria-labelledby="results-heading" aria-busy={loading}>
+          <div className="results-heading">
+            <h2 id="results-heading">{favoritesOnly ? 'Избранные книги' : 'Книги'}</h2>
+            {!loading && !loadError && (
+              <span className="results-count" role="status">Найдено: {visibleBooks.length}</span>
+            )}
+          </div>
+
+          {loading ? (
+            <div className="state-panel" role="status">Загрузка каталога…</div>
+          ) : loadError ? (
+            <div className="state-panel" role="alert">
+              <strong>Не удалось загрузить каталог</strong>
+              <p>{loadError}</p>
+              <Button onClick={() => loadCatalog(request.query, request.availableOnly)}>
+                Повторить
+              </Button>
+            </div>
+          ) : visibleBooks.length === 0 ? (
+            <div className="state-panel">
+              <strong>{favoritesOnly ? 'Нет подходящих избранных книг' : 'Книги не найдены'}</strong>
+              <p>Измените поисковый запрос или сбросьте фильтры.</p>
+              <Button variant="secondary" onClick={resetFilters} disabled={busy}>Сбросить фильтры</Button>
+            </div>
+          ) : (
+            <BookList
+              books={visibleBooks}
+              favoriteIds={favoriteIds}
+              onToggleFavorite={handleToggleFavorite}
+              disabled={busy}
+              pendingId={pendingId}
+            />
+          )}
+        </section>
+
+        <footer className="page-footer">
+          Локальная демонстрация. Изменения хранятся на сервере до его перезапуска.
+        </footer>
+      </main>
     </>
   )
 }
-
-export default App
