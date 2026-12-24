@@ -9,7 +9,9 @@ from kop_library_common.errors import ErrorCode
 from kop_library_common.identifiers import UserId
 from kop_library_common.result import Result
 from .adapter import TextStreamDeliveryAdapter
-from .models import DeliveryState, Notification, NotificationChannel, NotificationEventType
+from .models import (
+    DeliveryState, Notification, NotificationChannel, NotificationEventType, NotificationStatus,
+)
 from .service import ChannelError, NotificationHistory, NotificationService, utc_now
 
 
@@ -43,3 +45,6 @@ class ConsoleNotification:
 
     def list_history(self) -> list[Notification]:
         return self._service.list_history()
+
+    def count_history(self, status: NotificationStatus | None = None) -> int:
+        return self._service.count_history(status)

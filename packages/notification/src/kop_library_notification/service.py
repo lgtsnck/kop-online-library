@@ -174,3 +174,14 @@ class NotificationService:
         """Возвращает снимок истории для доверенной диагностики и тестов."""
         with self._lock:
             return self._history.list_all()
+
+    def count_history(self, status: NotificationStatus | None = None) -> int:
+        """Возвращает число записей истории, при необходимости по статусу."""
+        if status is not None and not isinstance(status, NotificationStatus):
+            raise ValueError("Invalid notification status filter")
+
+        # Используем независимый снимок истории без изменения её содержимого.
+        records = self.list_history()
+        if status is None:
+            return len(records)
+        return sum(record.status is status for record in records)
